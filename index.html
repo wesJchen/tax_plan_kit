@@ -6,11 +6,11 @@
   <title>Tax & Compounding Planner</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <h1>Compound Interest & Tax Drag Planner</h1>
+  <h1>Tax Planner for Compounding Interest</h1>
 
   <form id="planner-form" class="grid">
     <label>Principal ($)
@@ -27,8 +27,8 @@
     </label>
     <label>Tax Treatment
       <select id="mode">
-        <option value="taxable_drag">Taxable (Annual Interest/Yield Drag)</option>
-        <option value="tax_deferred">Tax-Deferred (Traditional)</option>
+        <option value="taxable_drag">Taxable (APY)</option>
+        <option value="tax_deferred">Tax-Deferred (Trad)</option>
         <option value="tax_free">Tax-Free (Roth)</option>
       </select>
     </label>
@@ -73,6 +73,17 @@
       let annualTaxPaid = 0;
       lastRows = [];
       tbody.innerHTML = "";
+
+      lastRows.push({ year: 0, totalContrib, balance, estTax: 0, netValue: balance });
+      const tr0 = document.createElement("tr");
+      tr0.innerHTML = `
+        <td>0</td>
+        <td>${fmt.format(totalContrib)}</td>
+        <td>${fmt.format(balance)}</td>
+        <td>${fmt.format(0)}</td>
+        <td>${fmt.format(balance)}</td>
+      `;
+      tbody.appendChild(tr0);
 
       for (let y = 1; y <= years; y++) {
         annualTaxPaid = 0;
