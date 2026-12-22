@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Tax & Compounding Planner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <h1>Compound Interest & Tax Drag Planner</h1>
+
+  <form id="planner-form" class="grid">
+    <label>Principal ($)
+      <input id="principal" type="number" min="0" step="100" value="5000" required />
+    </label>
+    <label>Monthly Contribution ($)
+      <input id="monthly" type="number" min="0" step="50" value="500" required />
+    </label>
+    <label>Annual Return (%)
+      <input id="rate" type="number" min="0" max="50" step="0.1" value="10" required />
+    </label>
+    <label>Years
+      <input id="years" type="number" min="1" max="60" step="1" value="15" required />
+    </label>
+    <label>Tax Treatment
+      <select id="mode">
+        <option value="taxable_drag">Taxable (Annual Interest/Yield Drag)</option>
+        <option value="tax_deferred">Tax-Deferred (Traditional)</option>
+        <option value="tax_free">Tax-Free (Roth)</option>
+      </select>
+    </label>
+    <label>Est. Effective Tax Rate (%)
+      <input id="taxRate" type="number" min="0" max="60" step="0.5" value="22" required />
+    </label>
+  </form>
+
+  <div class="actions">
+    <button id="export-csv" type="button">Export CSV</button>
+  </div>
+
+  <table id="schedule">
+    <thead>
+      <tr>
+        <th>Year</th>
+        <th>Contributions</th>
+        <th>Gross Balance</th>
+        <th>Est. Tax</th>
+        <th>Net Value</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <script>
+    const fmt = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+    const form = document.getElementById("planner-form");
+    const tbody = document.querySelector("#schedule tbody");
+    let lastRows = [];
+
+    function simulate() {
+      const principal = Math.max(0, Number(document.getElementById("principal").value) || 0);
+      const monthly = Math.max(0, Number(document.getElementById("monthly").value) || 0);
+      const r = Math.max(0, Number(document.getElementById("rate").value) || 0) / 100;
+      const years = Math.max(1, Math.min(60, Math.floor(Number(document.getElementById("years").value) || 1)));
+      const mode = document.getElementById("mode").value;
+      const t = Math.max(0, Math.min(0.6, (Number(document.getElementById("taxRate").value) || 0) / 100));
+
+      let balance = principal;
+      let totalContrib = principal;
+      let annualTaxPaid = 0;
+      lastRows = [];
+      tbody.innerHTML = "";
+
+      for (let y = 1; y <= years; y++) {
+        annualTaxPaid = 0;
+        for (let m = 0; m < 12; m++) {
+          balance += monthly;
+          totalContrib += monthly;
+          const monthlyGain = balance * (r / 12);
+          balance += monthlyGain;
+
+          if (mode === "taxable_drag") {
+            const tax = monthlyGain * t;
+            balance -= tax;
+            annualTaxPaid += tax;
+          }
+        }
+
+        let estTax = annualTaxPaid;
+        let netValue = balance;
+
+        if (mode === "tax_deferred") {
+          estTax = balance * t;
+          netValue = balance - estTax;
+        } else if (mode === "tax_free") {
+          estTax = 0;
+          netValue = balance;
+        }
+
+        lastRows.push({ year: y, totalContrib, balance, estTax, netValue });
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${y}</td>
+          <td>${fmt.format(totalContrib)}</td>
+          <td>${fmt.format(balance)}</td>
+          <td>${fmt.format(estTax)}</td>
+          <td>${fmt.format(netValue)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    document.getElementById("export-csv").addEventListener("click", () => {
+      const header = "Year,Contributions,GrossBalance,EstTax,NetValue\n";
+      const body = lastRows.map(row =>
+        [row.year, row.totalContrib.toFixed(2), row.balance.toFixed(2), row.estTax.toFixed(2), row.netValue.toFixed(2)].join(",")
+      ).join("\n");
+      const blob = new Blob([header + body], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "tax-compounding-schedule.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    form.addEventListener("input", simulate);
+    simulate();
+  </script>
+</body>
+</html>
