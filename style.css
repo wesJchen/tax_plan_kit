@@ -1,5 +1,9 @@
-html {
-  background-color: rgb(245, 245, 245);
+.box {
+    background-color: rgb(245, 245, 245);
+    max-width: 816;
+    padding: 30px;
+    border-radius: 20px; /* Rounded corners */
+    box-shadow: 0 5px 10px rgba(36, 36, 36, 0.4); /* Subtle shadow */
 }
 
 body {
